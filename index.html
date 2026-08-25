@@ -3,561 +3,238 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>N/P Calculator VR</title>
-    <style>
-        :root {
-            --primary: #007bff;
-            --primary-hover: #0056b3;
-            --bg: #f4f7f6;
-            --card-bg: #ffffff;
-            --text: #333333;
-            --border: #e0e0e0;
-            --input-bg: #ffffff;
-            --accent-green: #28a745;
-            --accent-purple: #6f42c1;
-            --toggle-bg: #e9ecef;
-        }
-
-        [data-theme="dark"] {
-            --primary: #3a8fd6;
-            --primary-hover: #2c6ea3;
-            --bg: #121212;
-            --card-bg: #1e1e1e;
-            --text: #e0e0e0;
-            --border: #333333;
-            --input-bg: #2d2d2d;
-            --accent-green: #3ddc63;
-            --accent-purple: #a578f5;
-            --toggle-bg: #2c2c2c;
-        }
-
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--bg); color: var(--text); padding: 20px; transition: background 0.3s, color 0.3s; }
-        .container { max-width: 650px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-        
-        /* Header & Toolbar */
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        h2 { margin: 0; font-size: 1.5rem; color: var(--text); }
-        .toolbar-btn { background: none; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.9em; }
-        .toolbar-btn:hover { background: rgba(0,0,0,0.05); }
-
-        /* Card Styles */
-        .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border: 1px solid var(--border); }
-        h3 { font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin: 25px 0 15px 0; }
-        h3:first-of-type { margin-top: 0; }
-
-        /* Mode Selector (Top) */
-        .mode-selector { display: flex; background: var(--border); padding: 4px; border-radius: 8px; margin-bottom: 20px; }
-        .mode-btn { flex: 1; padding: 10px; border: none; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; border-radius: 6px; transition: 0.2s; }
-        .mode-btn.active { background: var(--card-bg); color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-
-        /* Sub-Toggle (Mass vs Stock) */
-        .sub-toggle-container { display: flex; justify-content: center; margin-bottom: 15px; }
-        .sub-toggle { display: inline-flex; background: var(--toggle-bg); border-radius: 20px; padding: 3px; }
-        .sub-toggle-btn { padding: 6px 16px; border-radius: 18px; border: none; background: transparent; color: var(--text); font-size: 0.85em; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .sub-toggle-btn.active { background: var(--primary); color: white; shadow: 0 2px 4px rgba(0,0,0,0.1); }
-
-        /* Inputs */
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.9em; opacity: 0.9; }
-        .input-group { display: flex; gap: 10px; align-items: center; }
-        
-        input, select { flex: 1; padding: 10px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; font-size: 1em; }
-        input:focus, select:focus { outline: none; border-color: var(--primary); }
-        .unit-label { font-size: 0.85em; opacity: 0.7; white-space: nowrap; min-width: 40px; }
-
-        /* Presets Area */
-        .preset-bar { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; background: rgba(0,123,255,0.05); padding: 10px; border-radius: 8px; border: 1px dashed var(--primary); }
-        .preset-btn { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.85em; }
-        
-        /* Action Button */
-        .calc-btn { width: 100%; padding: 14px; background: var(--accent-green); color: white; border: none; border-radius: 8px; font-size: 1.1em; font-weight: 600; cursor: pointer; margin-top: 10px; transition: 0.2s; }
-        .calc-btn:hover { filter: brightness(1.1); }
-
-        /* Results */
-        #resultBox { display: none; margin-top: 20px; padding: 20px; background: rgba(40, 167, 69, 0.1); border-radius: 8px; border-left: 5px solid var(--accent-green); }
-        .res-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
-        .res-big { font-size: 1.4em; font-weight: bold; color: var(--accent-green); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-        .copy-icon { font-size: 0.7em; background: transparent; border: 1px solid var(--accent-green); color: var(--accent-green); padding: 2px 8px; border-radius: 4px; cursor: pointer; margin-left: 10px; }
-        .copy-icon:active { background: var(--accent-green); color: white; }
-
-        /* Logic Section */
-        .logic-toggle { text-align: center; margin-top: 15px; font-size: 0.85em; color: var(--primary); cursor: pointer; text-decoration: underline; }
-        #logicCard { display: none; margin-top: 15px; background: var(--input-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9em; }
-        
-        .step-box { margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
-        .step-box:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .step-title { font-weight: bold; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; font-size: 0.85em; }
-        .calc-line { line-height: 1.5; color: var(--text); opacity: 0.9; }
-        .formula { font-family: monospace; color: var(--accent-purple); background: rgba(0,0,0,0.05); padding: 2px 5px; border-radius: 4px; }
-        .val-highlight { font-weight: bold; color: var(--accent-green); }
-        
-        /* Utility */
-        .hidden { display: none !important; }
-    </style>
+    <title>N/P Ratio Calculator — Polymer/DNA Charge Ratio for Gene Delivery</title>
+    <meta name="description" content="Free N/P ratio calculator for gene delivery. Calculate charge ratio from DNA mass and polymer amine content. Supports chitosan (DD%), custom polymers (PEI/PBAE), dry mass or liquid stock, and shows step-by-step math.">
+    <meta name="theme-color" content="#2b6cb0">
+    <meta name="keywords" content="N/P ratio, gene delivery, chitosan, PEI, PBAE, polyplex, transfection, phosphate amine ratio calculator">
+    <meta property="og:title" content="N/P Ratio Calculator — Gene Delivery">
+    <meta property="og:description" content="Calculate N/P ratio or required polymer amount from DNA and polymer specs. Chitosan DD% or custom MW/N. Stock or dry mass.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://weparadox.github.io/N-P-Ratio-Calculator/">
+    <link rel="canonical" href="https://weparadox.github.io/N-P-Ratio-Calculator/">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<div id="app">
 <div class="container">
-    
-    <div class="header">
-        <h2>🧬 N/P Ratio Calculator</h2>
-        <button class="toolbar-btn" onclick="toggleTheme()">🌗 Dark Mode</button>
-    </div>
+
+    <header>
+        <div class="header-row">
+            <div class="header-title">
+                <h1>🧬 N/P Ratio Calculator</h1>
+                <p>Polymer amine &times; DNA phosphate &mdash; charge ratio for polyplexes</p>
+            </div>
+            <button type="button" class="toolbar-btn" id="themeToggle" aria-label="Toggle dark mode">🌗 Dark</button>
+        </div>
+    </header>
 
     <div class="card">
-        
-        <div class="mode-selector">
-            <button class="mode-btn active" onclick="setMode('findRatio')" id="btnRatio">Check (Find Ratio)</button>
-            <button class="mode-btn" onclick="setMode('findVol')" id="btnVol">Plan (Find Amount)</button>
+        <!-- Mode selector -->
+        <div class="mode-selector" role="group" aria-label="Calculation mode">
+            <button type="button" class="mode-btn active" id="btnRatio" aria-pressed="true">Check &middot; Find Ratio</button>
+            <button type="button" class="mode-btn" id="btnVol" aria-pressed="false">Plan &middot; Find Amount</button>
         </div>
 
-        <div class="preset-bar" id="presetSection">
-            <div style="flex:1;">
-                <label style="margin:0; font-size:0.8em; color:var(--primary);">Quick Load Polymer:</label>
-                <select id="savedPolymers" onchange="loadPreset()" style="padding:5px; margin-top:2px;">
-                    <option value="">-- Select Saved --</option>
+        <!-- Presets -->
+        <div class="preset-bar" id="presetSection" aria-label="Polymer presets">
+            <div class="preset-select-wrap">
+                <label for="savedPolymers" class="preset-label">Quick load polymer</label>
+                <select id="savedPolymers" aria-label="Saved polymers">
+                    <option value="">— Select saved —</option>
                 </select>
             </div>
-            <button class="preset-btn" onclick="saveCurrentAsPreset()">Save Current</button>
-            <button class="toolbar-btn" onclick="clearPresets()" title="Clear All" style="border-color:#ff4444; color:#ff4444;">×</button>
-        </div>
-
-        <h3>1. DNA Sample</h3>
-        <div class="input-group">
-            <div class="form-group" style="flex:1">
-                <label>Concentration</label>
-                <div class="input-group">
-                    <input type="number" id="dnaConc" placeholder="184" step="any" onchange="saveState()">
-                    <span class="unit-label">ng/µL</span>
-                </div>
-            </div>
-            <div class="form-group" style="flex:1">
-                <label>Volume</label>
-                <div class="input-group">
-                    <input type="number" id="dnaVol" placeholder="10" step="any" onchange="saveState()">
-                    <span class="unit-label">µL</span>
-                </div>
+            <div class="preset-save-wrap">
+                <label for="presetName" class="sr-only">Preset name</label>
+                <input type="text" id="presetName" placeholder="Preset name" autocomplete="off" maxlength="40" aria-label="New preset name">
+                <button type="button" class="btn btn-small btn-primary" id="savePresetBtn">Save</button>
+                <button type="button" class="toolbar-btn danger" id="clearPresetsBtn" title="Clear all presets" aria-label="Clear all presets">×</button>
             </div>
         </div>
 
-        <h3>2. Polymer Details</h3>
-        
+        <!-- 1. DNA -->
+        <div class="card-header">
+            <div class="step" aria-hidden="true">1</div>
+            <div>
+                <h2>DNA Sample</h2>
+                <div class="subtitle">Mass &rarr; moles phosphate (P). Uses 330 g/mol per phosphate.</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="dnaConc">Concentration <span class="tip" tabindex="0" role="tooltip" data-tip="DNA concentration in ng/µL (e.g. Nanodrop). Typical 50–500 ng/µL." aria-label="Help: concentration">?</span></label>
+                <div class="input-with-unit">
+                    <input type="number" id="dnaConc" placeholder="184" min="0" step="any" inputmode="decimal" autocomplete="off">
+                    <span class="input-unit">ng/µL</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="dnaVol">Volume <span class="tip" tabindex="0" role="tooltip" data-tip="Volume of DNA solution used for complexation." aria-label="Help: volume">?</span></label>
+                <div class="input-with-unit">
+                    <input type="number" id="dnaVol" placeholder="10" min="0" step="any" inputmode="decimal" autocomplete="off">
+                    <span class="input-unit">µL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Polymer -->
+        <div class="card-header" style="margin-top:18px">
+            <div class="step" aria-hidden="true">2</div>
+            <div>
+                <h2>Polymer Details</h2>
+                <div class="subtitle">Amine content &rarr; moles nitrogen (N)</div>
+            </div>
+        </div>
+
         <div class="sub-toggle-container">
-            <div class="sub-toggle">
-                <button class="sub-toggle-btn active" id="btnMethodStock" onclick="setInputMethod('stock')">Liquid Stock</button>
-                <button class="sub-toggle-btn" id="btnMethodMass" onclick="setInputMethod('mass')">Dry Mass</button>
+            <div class="sub-toggle" role="group" aria-label="Polymer input method">
+                <button type="button" class="sub-toggle-btn active" id="btnMethodStock" aria-pressed="true">Liquid Stock</button>
+                <button type="button" class="sub-toggle-btn" id="btnMethodMass" aria-pressed="false">Dry Mass</button>
             </div>
         </div>
 
-        <div class="form-group" id="stockInputGroup">
-            <label>Stock Concentration</label>
-            <div class="input-group">
-                <input type="number" id="polyStock" placeholder="1000" step="any" onchange="saveState()">
-                <select id="polyStockUnit" style="width: 100px;" onchange="saveState()">
+        <div class="form-grid">
+            <div class="form-group" id="stockInputGroup">
+                <label for="polyStock">Stock concentration</label>
+                <div class="input-with-unit">
+                    <input type="number" id="polyStock" placeholder="1000" min="0" step="any" inputmode="decimal" autocomplete="off">
+                    <span class="input-unit" id="stockUnitLabel">µg/mL</span>
+                </div>
+                <label for="polyStockUnit" class="sr-only">Stock unit</label>
+                <select id="polyStockUnit" aria-label="Stock concentration unit" style="margin-top:6px">
                     <option value="ug">µg/mL</option>
                     <option value="mg">mg/mL</option>
                 </select>
             </div>
-        </div>
 
-        <div class="form-group">
-            <label>Polymer Type</label>
-            <select id="polymerType" onchange="togglePolymerType(); saveState();">
-                <option value="chitosan">Chitosan</option>
-                <option value="custom" selected>Custom (PBAE, PEI, etc.)</option>
-            </select>
-        </div>
-
-        <div id="chitosanFields" class="hidden">
             <div class="form-group">
-                <label>Degree of Deacetylation (% DD)</label>
-                <input type="number" id="ddPercent" placeholder="84.4" step="any" onchange="saveState()">
+                <label for="polymerType">Polymer type</label>
+                <select id="polymerType" aria-label="Polymer type">
+                    <option value="custom" selected>Custom (PBAE, PEI, etc.)</option>
+                    <option value="chitosan">Chitosan (DD %)</option>
+                </select>
             </div>
         </div>
 
-        <div id="customFields">
-            <div class="input-group">
-                <div class="form-group" style="flex:1">
-                    <label>MW of Unit (g/mol)</label>
-                    <input type="number" id="mwUnit" placeholder="e.g. 43" step="any" onchange="saveState()">
+        <div id="chitosanFields" class="hidden" style="margin-top:12px">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="ddPercent">Degree of deacetylation (DD) <span class="tip" tabindex="0" data-tip="Fraction of deacetylated units (0–100%). Controls avg MW and N per unit." aria-label="Help: DD">?</span></label>
+                    <div class="input-with-unit">
+                        <input type="number" id="ddPercent" placeholder="84.4" min="0" max="100" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit">% DD</span>
+                    </div>
                 </div>
-                <div class="form-group" style="flex:1">
-                    <label>N per Unit</label>
-                    <input type="number" id="nPerUnit" placeholder="e.g. 1" step="any" onchange="saveState()">
+                <div class="form-group">
+                    <div class="hint-box">Avg MW = DD×161.16 + (1−DD)×203.19. N per unit = DD. No stock? Switch to Dry Mass.</div>
                 </div>
             </div>
         </div>
 
-        <h3>3. Target</h3>
-        
+        <div id="customFields" style="margin-top:12px">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="mwUnit">MW of repeat unit <span class="tip" tabindex="0" data-tip="Molecular weight of one repeating unit or monomer (e.g. PEI: 43 g/mol per -CH2CH2NH-)." aria-label="Help: MW">?</span></label>
+                    <div class="input-with-unit">
+                        <input type="number" id="mwUnit" placeholder="e.g. 43" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit">g/mol</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="nPerUnit">Amines per unit <span class="tip" tabindex="0" data-tip="Number of protonatable nitrogens per repeat unit (e.g. PEI: 1)." aria-label="Help: N per unit">?</span></label>
+                    <input type="number" id="nPerUnit" placeholder="e.g. 1" min="0" step="any" inputmode="decimal" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Target -->
+        <div class="card-header" style="margin-top:18px">
+            <div class="step" aria-hidden="true">3</div>
+            <div>
+                <h2 id="targetHeader">Target</h2>
+                <div class="subtitle" id="targetSubtitle">How much polymer you added &rarr; check the ratio</div>
+            </div>
+        </div>
+
         <div id="inputForRatio">
             <div class="form-group">
-                <label style="color:var(--accent-green);" id="lblPolyAdded">Polymer Volume Added</label>
-                <div class="input-group">
-                    <input type="number" id="polyAmountAdded" placeholder="e.g. 5" step="any" style="border-color:var(--accent-green); background: rgba(40, 167, 69, 0.05);">
-                    <span class="unit-label" id="unitPolyAdded">µL</span>
+                <label for="polyAmountAdded" id="lblPolyAdded">Polymer volume added</label>
+                <div class="input-with-unit">
+                    <input type="number" id="polyAmountAdded" placeholder="e.g. 5" min="0" step="any" inputmode="decimal" autocomplete="off">
+                    <span class="input-unit" id="unitPolyAdded">µL</span>
                 </div>
             </div>
         </div>
 
         <div id="inputForVol" class="hidden">
             <div class="form-group">
-                <label style="color:var(--primary);">Target N/P Ratio</label>
-                <div class="input-group">
-                    <input type="number" id="targetNP" placeholder="e.g. 30" step="any" style="border-color:var(--primary); background: rgba(0, 123, 255, 0.05);">
-                    <span class="unit-label">N/P</span>
+                <label for="targetNP">Target N/P ratio</label>
+                <div class="input-with-unit">
+                    <input type="number" id="targetNP" placeholder="e.g. 30" min="0" step="any" inputmode="decimal" autocomplete="off">
+                    <span class="input-unit">N/P</span>
+                </div>
+                <div class="presets">
+                    <button type="button" class="preset-btn" data-target="targetNP" data-value="5">5</button>
+                    <button type="button" class="preset-btn" data-target="targetNP" data-value="10">10</button>
+                    <button type="button" class="preset-btn" data-target="targetNP" data-value="20">20</button>
+                    <button type="button" class="preset-btn" data-target="targetNP" data-value="30">30</button>
+                    <button type="button" class="preset-btn" data-target="targetNP" data-value="50">50</button>
                 </div>
             </div>
         </div>
 
-        <button class="calc-btn" onclick="calculate()">Calculate</button>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="calcBtn">🧮 Calculate</button>
+            <button type="button" class="btn btn-reset" id="resetBtn">↺ Reset</button>
+        </div>
 
-        <div id="resultBox">
-            <div class="res-row"><span>Moles Phosphate (P):</span> <span id="resP"></span></div>
-            <div class="res-row"><span>Moles Amine (N):</span> <span id="resN"></span></div>
-            
-            <div id="resRatioBlock" class="hidden">
-                <div class="res-big">
-                    <span>Result Ratio: <span id="valRatio"></span></span>
+        <!-- Results -->
+        <div id="resultBox" class="hidden" aria-live="polite" aria-atomic="true">
+            <div class="results-card">
+                <div class="result-grid">
+                    <div class="result-item"><div class="result-label">Moles phosphate (P)</div><div class="result-value" id="resP">—</div></div>
+                    <div class="result-item"><div class="result-label">Moles amine (N)</div><div class="result-value" id="resN">—</div></div>
                 </div>
-            </div>
-            
-            <div id="resVolBlock" class="hidden">
-                <div class="res-big">
-                    <span id="lblResultReq">Pipette:</span> 
-                    <span><span id="valResultReq"></span> <span id="unitResultReq">µL</span></span>
-                    <button class="copy-icon" onclick="copyResult()">Copy</button>
+
+                <div id="resRatioBlock" class="hidden">
+                    <div class="res-big">
+                        <span>Result Ratio: <span id="valRatio">—</span></span>
+                        <span class="res-big-meta">N / P</span>
+                    </div>
                 </div>
-                <div style="text-align:right; font-size:0.8em; opacity:0.7; margin-top:5px;" id="resHelperText"></div>
+
+                <div id="resVolBlock" class="hidden">
+                    <div class="res-big">
+                        <span><span id="lblResultReq">Pipette</span>: <span id="valResultReq">—</span> <span id="unitResultReq">µL</span></span>
+                        <button type="button" class="copy-icon" id="copyBtn" aria-label="Copy result">Copy</button>
+                    </div>
+                    <div class="res-helper" id="resHelperText"></div>
+                </div>
             </div>
         </div>
 
-        <div class="logic-toggle" onclick="toggleLogic()">Show/Hide Calculation Steps</div>
-        
-        <div id="logicCard">
+        <button type="button" class="toggle-link" id="logicToggle" aria-expanded="false" aria-controls="logicCard">Show calculation steps</button>
+
+        <div id="logicCard" class="hidden" aria-live="polite">
             <div class="step-box" id="logicStep1"></div>
             <div class="step-box" id="logicStep2"></div>
             <div class="step-box" id="logicStep3"></div>
         </div>
 
     </div>
+
+    <footer>
+        N/P Ratio Calculator &bull; P = mass<sub>DNA</sub>/330 &bull; N = (mass<sub>poly</sub>/MW) × N<sub>per unit</sub> &bull; N/P = N/P
+        <span style="display:block; margin-top:4px; opacity:0.7">No data leaves your browser. Autosaved to localStorage.</span>
+    </footer>
+
+</div>
 </div>
 
-<script>
-    // --- 1. STATE & INIT ---
-    const STORAGE_KEY = 'np_calc_v22_state';
-    const PRESET_KEY = 'np_calc_v2_presets';
+<div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+<div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    // State Variables
-    let currentMode = 'findRatio'; 
-    let inputMethod = 'stock'; // 'stock' or 'mass'
-
-    window.onload = function() {
-        loadState();
-        updatePresetDropdown();
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            document.body.setAttribute('data-theme', 'dark');
-        }
-    };
-
-    function saveState() {
-        const state = {
-            inputMethod: inputMethod,
-            dnaConc: document.getElementById('dnaConc').value,
-            dnaVol: document.getElementById('dnaVol').value,
-            polyStock: document.getElementById('polyStock').value,
-            polyStockUnit: document.getElementById('polyStockUnit').value,
-            polymerType: document.getElementById('polymerType').value,
-            ddPercent: document.getElementById('ddPercent').value,
-            mwUnit: document.getElementById('mwUnit').value,
-            nPerUnit: document.getElementById('nPerUnit').value
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function loadState() {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved) {
-            if(saved.inputMethod) setInputMethod(saved.inputMethod);
-            document.getElementById('dnaConc').value = saved.dnaConc || '';
-            document.getElementById('dnaVol').value = saved.dnaVol || '';
-            document.getElementById('polyStock').value = saved.polyStock || '';
-            document.getElementById('polyStockUnit').value = saved.polyStockUnit || 'ug';
-            document.getElementById('polymerType').value = saved.polymerType || 'custom';
-            document.getElementById('ddPercent').value = saved.ddPercent || '';
-            document.getElementById('mwUnit').value = saved.mwUnit || '';
-            document.getElementById('nPerUnit').value = saved.nPerUnit || '';
-            togglePolymerType(); 
-        }
-    }
-
-    // --- 2. INPUT METHOD TOGGLE ---
-    function setInputMethod(method) {
-        inputMethod = method;
-        
-        // Update Buttons
-        document.getElementById('btnMethodStock').className = method === 'stock' ? 'sub-toggle-btn active' : 'sub-toggle-btn';
-        document.getElementById('btnMethodMass').className = method === 'mass' ? 'sub-toggle-btn active' : 'sub-toggle-btn';
-
-        // Show/Hide Stock Input
-        if (method === 'stock') {
-            document.getElementById('stockInputGroup').classList.remove('hidden');
-            // Update labels
-            document.getElementById('lblPolyAdded').innerText = "Polymer Volume Added";
-            document.getElementById('unitPolyAdded').innerText = "µL";
-        } else {
-            document.getElementById('stockInputGroup').classList.add('hidden');
-            // Update labels
-            document.getElementById('lblPolyAdded').innerText = "Polymer Mass Added";
-            document.getElementById('unitPolyAdded').innerText = "µg";
-        }
-
-        // Clear Results on switch
-        document.getElementById('resultBox').style.display = 'none';
-        saveState();
-    }
-
-    // --- 3. MODE TOGGLE (Check vs Plan) ---
-    function setMode(mode) {
-        currentMode = mode;
-        const btnRatio = document.getElementById('btnRatio');
-        const btnVol = document.getElementById('btnVol');
-        
-        if (mode === 'findRatio') {
-            btnRatio.classList.add('active');
-            btnVol.classList.remove('active');
-            document.getElementById('inputForRatio').classList.remove('hidden');
-            document.getElementById('inputForVol').classList.add('hidden');
-        } else {
-            btnVol.classList.add('active');
-            btnRatio.classList.remove('active');
-            document.getElementById('inputForRatio').classList.add('hidden');
-            document.getElementById('inputForVol').classList.remove('hidden');
-        }
-        document.getElementById('resultBox').style.display = 'none';
-    }
-
-    // --- 4. PRESETS & UTILS ---
-    function saveCurrentAsPreset() {
-        const name = prompt("Name this polymer preset:");
-        if (!name) return;
-        const presets = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}');
-        presets[name] = {
-            type: document.getElementById('polymerType').value,
-            dd: document.getElementById('ddPercent').value,
-            mw: document.getElementById('mwUnit').value,
-            n: document.getElementById('nPerUnit').value
-        };
-        localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
-        updatePresetDropdown();
-        alert(`Saved "${name}"!`);
-    }
-
-    function updatePresetDropdown() {
-        const select = document.getElementById('savedPolymers');
-        select.innerHTML = '<option value="">-- Select Saved --</option>';
-        const presets = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}');
-        for (const name in presets) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.innerText = name;
-            select.appendChild(opt);
-        }
-    }
-
-    function loadPreset() {
-        const name = document.getElementById('savedPolymers').value;
-        if (!name) return;
-        const presets = JSON.parse(localStorage.getItem(PRESET_KEY));
-        const data = presets[name];
-        document.getElementById('polymerType').value = data.type;
-        togglePolymerType();
-        if (data.type === 'chitosan') {
-            document.getElementById('ddPercent').value = data.dd;
-        } else {
-            document.getElementById('mwUnit').value = data.mw;
-            document.getElementById('nPerUnit').value = data.n;
-        }
-        saveState();
-    }
-
-    function clearPresets() {
-        if(confirm("Clear all saved presets?")) {
-            localStorage.removeItem(PRESET_KEY);
-            updatePresetDropdown();
-        }
-    }
-
-    function togglePolymerType() {
-        const type = document.getElementById('polymerType').value;
-        if (type === 'chitosan') {
-            document.getElementById('chitosanFields').classList.remove('hidden');
-            document.getElementById('customFields').classList.add('hidden');
-        } else {
-            document.getElementById('chitosanFields').classList.add('hidden');
-            document.getElementById('customFields').classList.remove('hidden');
-        }
-    }
-
-    function toggleTheme() {
-        const body = document.body;
-        if (body.hasAttribute('data-theme')) body.removeAttribute('data-theme');
-        else body.setAttribute('data-theme', 'dark');
-    }
-
-    function toggleLogic() {
-        const card = document.getElementById('logicCard');
-        card.style.display = card.style.display === 'block' ? 'none' : 'block';
-    }
-
-    function copyResult() {
-        const val = document.getElementById('valResultReq').innerText;
-        navigator.clipboard.writeText(val).then(() => {
-            const btn = document.querySelector('.copy-icon');
-            btn.innerText = "Copied!";
-            setTimeout(() => btn.innerText = "Copy", 1500);
-        });
-    }
-
-    // --- 5. CALCULATION CORE ---
-    function calculate() {
-        const dnaConc = parseFloat(document.getElementById('dnaConc').value);
-        const dnaVol = parseFloat(document.getElementById('dnaVol').value);
-        
-        // Validate Basic DNA
-        if (!dnaConc || !dnaVol) { alert("Please fill DNA fields."); return; }
-
-        // Step 1: P
-        const totalDnaG = (dnaConc * dnaVol) * 1e-9;
-        const molesP = totalDnaG / 330;
-
-        // Logic 1
-        document.getElementById('logicStep1').innerHTML = `
-            <div class="step-title">1. DNA Charge (P)</div>
-            <div class="calc-line">Mass = ${dnaConc} ng/µL × ${dnaVol} µL = ${totalDnaG.toExponential(2)} g</div>
-            <div class="calc-line"><span class="formula">P = Mass / 330</span> = <span class="val-highlight">${molesP.toExponential(2)} mol</span></div>
-        `;
-
-        // Step 2: Polymer Info
-        let avgMw = 0; let nFactor = 0;
-        const type = document.getElementById('polymerType').value;
-        if (type === 'chitosan') {
-            const dd = parseFloat(document.getElementById('ddPercent').value) / 100;
-            if (!dd && dd !== 0) { alert("Check DD %"); return; }
-            avgMw = (dd * 161.16) + ((1 - dd) * 203.19);
-            nFactor = dd;
-        } else {
-            avgMw = parseFloat(document.getElementById('mwUnit').value);
-            nFactor = parseFloat(document.getElementById('nPerUnit').value);
-            if (!avgMw || !nFactor) { alert("Check MW/N inputs"); return; }
-        }
-
-        // Get Stock Conc (Only if needed)
-        let stockConc = 0;
-        if (inputMethod === 'stock') {
-            const val = parseFloat(document.getElementById('polyStock').value);
-            const unit = document.getElementById('polyStockUnit').value;
-            if (!val) { alert("Enter Stock Concentration."); return; }
-            stockConc = unit === 'ug' ? val / 1000 : val; // Convert to ug/uL
-        }
-
-        // Step 3: Calculation Switch
-        const logicStep2 = document.getElementById('logicStep2');
-        const logicStep3 = document.getElementById('logicStep3');
-        let molesN = 0;
-        let massUg = 0;
-
-        if (currentMode === 'findRatio') {
-            // --- MODE: CHECK RATIO ---
-            const amountInput = parseFloat(document.getElementById('polyAmountAdded').value);
-            if (!amountInput) { alert("Enter Amount Added."); return; }
-
-            // Determine Mass based on Method
-            if (inputMethod === 'stock') {
-                // Input is Volume
-                massUg = amountInput * stockConc;
-                logicStep2.innerHTML = `
-                    <div class="step-title">2. Polymer Charge (N)</div>
-                    <div class="calc-line">Vol Added: ${amountInput} µL (Stock: ${stockConc} µg/µL)</div>
-                    <div class="calc-line">Mass = ${massUg.toFixed(1)} µg</div>
-                    <div class="calc-line"><span class="formula">N = (Mass/MW) × N_Count</span></div>
-                `;
-            } else {
-                // Input is Mass
-                massUg = amountInput;
-                logicStep2.innerHTML = `
-                    <div class="step-title">2. Polymer Charge (N)</div>
-                    <div class="calc-line">Mass Added: ${massUg} µg</div>
-                    <div class="calc-line"><span class="formula">N = (Mass/MW) × N_Count</span></div>
-                `;
-            }
-
-            // Calc N and Ratio
-            molesN = (massUg * 1e-6 / avgMw) * nFactor;
-            const ratio = molesN / molesP;
-
-            // Update UI
-            document.getElementById('valRatio').innerText = ratio.toFixed(2);
-            document.getElementById('resRatioBlock').classList.remove('hidden');
-            document.getElementById('resVolBlock').classList.add('hidden');
-
-            // Logic 2 (Finish N calc) & 3
-            logicStep2.innerHTML += `<div class="calc-line">= (${massUg.toFixed(1)}e-6 / ${avgMw.toFixed(1)}) × ${nFactor} = <span class="val-highlight">${molesN.toExponential(2)} mol</span></div>`;
-            logicStep3.innerHTML = `
-                <div class="step-title">3. Final Ratio</div>
-                <div class="calc-line">= ${molesN.toExponential(2)} / ${molesP.toExponential(2)} = <span class="val-highlight" style="font-size:1.1em">${ratio.toFixed(2)}</span></div>
-            `;
-
-        } else {
-            // --- MODE: PLAN AMOUNT ---
-            const target = parseFloat(document.getElementById('targetNP').value);
-            if (!target) { alert("Enter Target Ratio."); return; }
-
-            molesN = molesP * target;
-            const massG = (molesN * avgMw) / nFactor;
-            massUg = massG * 1e6;
-
-            logicStep2.innerHTML = `
-                <div class="step-title">2. Target Mass</div>
-                <div class="calc-line">Req. N = P × ${target} = ${molesN.toExponential(2)} mol</div>
-                <div class="calc-line"><span class="formula">Mass = (N × MW) / N_Count</span></div>
-                <div class="calc-line">= (${molesN.toExponential(2)} × ${avgMw.toFixed(1)}) / ${nFactor} = <span class="val-highlight">${massUg.toFixed(2)} µg</span></div>
-            `;
-
-            if (inputMethod === 'stock') {
-                // Result is Volume
-                const volReq = massUg / stockConc;
-                document.getElementById('lblResultReq').innerText = "Pipette:";
-                document.getElementById('unitResultReq').innerText = "µL";
-                document.getElementById('valResultReq').innerText = volReq.toFixed(2);
-                document.getElementById('resHelperText').innerText = `(Contains ${massUg.toFixed(2)} µg polymer)`;
-                
-                logicStep3.innerHTML = `
-                    <div class="step-title">3. Required Volume</div>
-                    <div class="calc-line"><b>Pipette</b> = Mass / Conc = ${massUg.toFixed(2)} / ${stockConc} = <span class="val-highlight">${volReq.toFixed(2)} µL</span></div>
-                `;
-            } else {
-                // Result is Mass
-                document.getElementById('lblResultReq').innerText = "Weigh:";
-                document.getElementById('unitResultReq').innerText = "µg";
-                document.getElementById('valResultReq').innerText = massUg.toFixed(2);
-                document.getElementById('resHelperText').innerText = ""; // No helper needed
-
-                logicStep3.innerHTML = `
-                    <div class="step-title">3. Result</div>
-                    <div class="calc-line">Required Mass = <span class="val-highlight">${massUg.toFixed(2)} µg</span></div>
-                `;
-            }
-
-            document.getElementById('resVolBlock').classList.remove('hidden');
-            document.getElementById('resRatioBlock').classList.add('hidden');
-        }
-
-        document.getElementById('resP').innerText = molesP.toExponential(2);
-        document.getElementById('resN').innerText = molesN.toExponential(2);
-        document.getElementById('resultBox').style.display = 'block';
-    }
-</script>
-
+<script src="app.js" defer></script>
 </body>
 </html>
