@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>N/P Ratio Calculator — Polymer/DNA Charge Ratio for Gene Delivery</title>
-    <meta name="description" content="Free N/P ratio calculator for gene delivery. Calculate charge ratio from DNA mass and polymer amine content. Supports chitosan (DD%), custom polymers (PEI/PBAE), dry mass or liquid stock, and shows step-by-step math.">
+    <meta name="description" content="Free N/P ratio calculator for gene delivery. Screening mode for N/P 5–50, batch master-mix, nucleic-acid aware (DNA/RNA/siRNA), effective charge at pH, w/w, and print-ready report.">
     <meta name="theme-color" content="#2b6cb0">
-    <meta name="keywords" content="N/P ratio, gene delivery, chitosan, PEI, PBAE, polyplex, transfection, phosphate amine ratio calculator">
-    <meta property="og:title" content="N/P Ratio Calculator — Gene Delivery">
-    <meta property="og:description" content="Calculate N/P ratio or required polymer amount from DNA and polymer specs. Chitosan DD% or custom MW/N. Stock or dry mass.">
+    <meta name="keywords" content="N/P ratio, gene delivery, chitosan, PEI, PBAE, polyplex, transfection, siRNA, mRNA, phosphate amine ratio calculator, master mix">
+    <meta property="og:title" content="N/P Ratio Calculator — Gene Delivery Screening">
+    <meta property="og:description" content="Batch N/P 5–50, master-mix, RNA vs DNA, effective charge, w/w, CSV and print report.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://weparadox.github.io/N-P-Ratio-Calculator/">
     <link rel="canonical" href="https://weparadox.github.io/N-P-Ratio-Calculator/">
@@ -24,17 +24,20 @@
         <div class="header-row">
             <div class="header-title">
                 <h1>🧬 N/P Ratio Calculator</h1>
-                <p>Polymer amine &times; DNA phosphate &mdash; charge ratio for polyplexes</p>
+                <p>Amine × phosphate — screening, master-mix, and report for polyplexes</p>
             </div>
-            <button type="button" class="toolbar-btn" id="themeToggle" aria-label="Toggle dark mode">🌗 Dark</button>
+            <div class="header-actions">
+                <button type="button" class="toolbar-btn" id="shareBtn" aria-label="Copy shareable link">🔗 Share</button>
+                <button type="button" class="toolbar-btn" id="themeToggle" aria-label="Toggle dark mode">🌗 Dark</button>
+            </div>
         </div>
     </header>
 
     <div class="card">
         <!-- Mode selector -->
         <div class="mode-selector" role="group" aria-label="Calculation mode">
-            <button type="button" class="mode-btn active" id="btnRatio" aria-pressed="true">Check &middot; Find Ratio</button>
-            <button type="button" class="mode-btn" id="btnVol" aria-pressed="false">Plan &middot; Find Amount</button>
+            <button type="button" class="mode-btn active" id="btnRatio" aria-pressed="true">Check · Find Ratio</button>
+            <button type="button" class="mode-btn" id="btnVol" aria-pressed="false">Plan · Find Amount &amp; Batch</button>
         </div>
 
         <!-- Presets -->
@@ -53,27 +56,105 @@
             </div>
         </div>
 
-        <!-- 1. DNA -->
+        <!-- 1. Nucleic Acid -->
         <div class="card-header">
             <div class="step" aria-hidden="true">1</div>
             <div>
-                <h2>DNA Sample</h2>
-                <div class="subtitle">Mass &rarr; moles phosphate (P). Uses 330 g/mol per phosphate.</div>
+                <h2>Nucleic Acid Sample</h2>
+                <div class="subtitle" id="naSubtitle">Mass → moles phosphate (P). Choose type for correct divisor.</div>
             </div>
         </div>
+
         <div class="form-grid">
             <div class="form-group">
-                <label for="dnaConc">Concentration <span class="tip" tabindex="0" role="tooltip" data-tip="DNA concentration in ng/µL (e.g. Nanodrop). Typical 50–500 ng/µL." aria-label="Help: concentration">?</span></label>
-                <div class="input-with-unit">
-                    <input type="number" id="dnaConc" placeholder="184" min="0" step="any" inputmode="decimal" autocomplete="off">
-                    <span class="input-unit">ng/µL</span>
-                </div>
+                <label for="naType">Nucleic acid type <span class="tip" tabindex="0" role="tooltip" data-tip="DNA ds uses 330 g/mol per nt; RNA/mRNA 340 g/mol. siRNA molar path uses phosphates per duplex." aria-label="Help: NA type">?</span></label>
+                <select id="naType" aria-label="Nucleic acid type">
+                    <option value="dna_ds" selected>DNA ds / plasmid</option>
+                    <option value="rna">RNA / mRNA</option>
+                    <option value="sirna">siRNA (duplex)</option>
+                    <option value="oligo_ss">Oligo ssDNA/ssRNA</option>
+                </select>
             </div>
             <div class="form-group">
-                <label for="dnaVol">Volume <span class="tip" tabindex="0" role="tooltip" data-tip="Volume of DNA solution used for complexation." aria-label="Help: volume">?</span></label>
-                <div class="input-with-unit">
-                    <input type="number" id="dnaVol" placeholder="10" min="0" step="any" inputmode="decimal" autocomplete="off">
-                    <span class="input-unit">µL</span>
+                <label>Input method</label>
+                <div class="sub-toggle" role="group" aria-label="NA input method" style="justify-content:center">
+                    <button type="button" class="sub-toggle-btn active" id="btnNaMass" aria-pressed="true">By mass (ng/µL)</button>
+                    <button type="button" class="sub-toggle-btn" id="btnNaMolar" aria-pressed="false">By molarity (µM)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NA Mass mode -->
+        <div id="naMassFields" style="margin-top:12px">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="dnaConc">Concentration <span class="tip" tabindex="0" role="tooltip" data-tip="Nanodrop/BR reading. DNA 50–500 ng/µL, mRNA similar." aria-label="Help: conc">?</span></label>
+                    <div class="input-with-unit">
+                        <input type="number" id="dnaConc" placeholder="184" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit">ng/µL</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="dnaVol">Volume per tube <span class="tip" tabindex="0" role="tooltip" data-tip="DNA volume used per polyplex tube/reaction. For batch, multiplied by replicates." aria-label="Help: vol">?</span></label>
+                    <div class="input-with-unit">
+                        <input type="number" id="dnaVol" placeholder="10" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit">µL</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-grid" style="margin-top:10px">
+                <div class="form-group">
+                    <label for="plasmidSize">Plasmid size (optional) <span class="tip" tabindex="0" role="tooltip" data-tip="For dsDNA: kb or bp. Used to cross-check molesP = bp×660 g/mol. Leave empty to use mass/330." aria-label="Help: size">?</span></label>
+                    <div class="input-with-unit">
+                        <input type="number" id="plasmidSize" placeholder="e.g. 5.4" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit" id="plasmidSizeUnitLabel">kb</span>
+                    </div>
+                    <select id="plasmidSizeUnit" aria-label="Plasmid size unit" style="margin-top:6px">
+                        <option value="kb">kb</option>
+                        <option value="bp">bp</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="hint-box" id="naMassHint">DNA ds: divisor 330 g/mol per P. Fill molar tab for siRNA µM path.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NA Molar mode -->
+        <div id="naMolarFields" class="hidden" style="margin-top:12px">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="naConcMolar">Concentration</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="naConcMolar" placeholder="e.g. 10" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit">µM</span>
+                    </div>
+                    <select id="naMolarUnit" aria-label="Molar unit" style="margin-top:6px">
+                        <option value="uM">µM</option>
+                        <option value="nM">nM</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="naVolMolar">Volume per tube</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="naVolMolar" placeholder="e.g. 1" min="0" step="any" inputmode="decimal" autocomplete="off">
+                        <span class="input-unit">µL</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-grid" style="margin-top:10px">
+                <div class="form-group">
+                    <label for="naLength">Length / phosphates <span class="tip" tabindex="0" role="tooltip" data-tip="siRNA 21bp → 42 phosphates (2×21). mRNA 1000nt → 1000 P. For ds, P = 2×bp." aria-label="Help: length">?</span></label>
+                    <input type="number" id="naLength" placeholder="e.g. 21" min="0" step="1" inputmode="numeric" autocomplete="off">
+                    <select id="naLengthUnit" aria-label="Length unit" style="margin-top:6px">
+                        <option value="bp_sirna">bp (siRNA duplex)</option>
+                        <option value="nt">nt (ss)</option>
+                        <option value="bp">bp (ds)</option>
+                        <option value="P">phosphates (direct)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="hint-box">For molar path: moles P = moles duplex × phosphates. If length empty, uses divisor method fallback.</div>
                 </div>
             </div>
         </div>
@@ -83,7 +164,7 @@
             <div class="step" aria-hidden="true">2</div>
             <div>
                 <h2>Polymer Details</h2>
-                <div class="subtitle">Amine content &rarr; moles nitrogen (N)</div>
+                <div class="subtitle">Amine content → moles nitrogen (N)</div>
             </div>
         </div>
 
@@ -99,15 +180,13 @@
                 <label for="polyStock">Stock concentration</label>
                 <div class="input-with-unit">
                     <input type="number" id="polyStock" placeholder="1000" min="0" step="any" inputmode="decimal" autocomplete="off">
-                    <span class="input-unit" id="stockUnitLabel">µg/mL</span>
+                    <span class="input-unit">µg/mL</span>
                 </div>
-                <label for="polyStockUnit" class="sr-only">Stock unit</label>
                 <select id="polyStockUnit" aria-label="Stock concentration unit" style="margin-top:6px">
                     <option value="ug">µg/mL</option>
                     <option value="mg">mg/mL</option>
                 </select>
             </div>
-
             <div class="form-group">
                 <label for="polymerType">Polymer type</label>
                 <select id="polymerType" aria-label="Polymer type">
@@ -120,14 +199,14 @@
         <div id="chitosanFields" class="hidden" style="margin-top:12px">
             <div class="form-grid">
                 <div class="form-group">
-                    <label for="ddPercent">Degree of deacetylation (DD) <span class="tip" tabindex="0" data-tip="Fraction of deacetylated units (0–100%). Controls avg MW and N per unit." aria-label="Help: DD">?</span></label>
+                    <label for="ddPercent">Degree of deacetylation (DD) <span class="tip" tabindex="0" data-tip="Fraction deacetylated 0–100%. AvgMW=DD×161.16+(1−DD)×203.19, N=DD." aria-label="Help: DD">?</span></label>
                     <div class="input-with-unit">
                         <input type="number" id="ddPercent" placeholder="84.4" min="0" max="100" step="any" inputmode="decimal" autocomplete="off">
                         <span class="input-unit">% DD</span>
                     </div>
                 </div>
                 <div class="form-group">
-                    <div class="hint-box">Avg MW = DD×161.16 + (1−DD)×203.19. N per unit = DD. No stock? Switch to Dry Mass.</div>
+                    <div class="hint-box">Avg MW = DD×161.16 + (1−DD)×203.19. N per unit = DD. Use Dry Mass if no stock.</div>
                 </div>
             </div>
         </div>
@@ -135,15 +214,55 @@
         <div id="customFields" style="margin-top:12px">
             <div class="form-grid">
                 <div class="form-group">
-                    <label for="mwUnit">MW of repeat unit <span class="tip" tabindex="0" data-tip="Molecular weight of one repeating unit or monomer (e.g. PEI: 43 g/mol per -CH2CH2NH-)." aria-label="Help: MW">?</span></label>
+                    <label for="mwUnit">MW of repeat unit <span class="tip" tabindex="0" role="tooltip" data-tip="PEI: 43 g/mol per -CH2CH2NH-; PBAE varies." aria-label="Help: MW">?</span></label>
                     <div class="input-with-unit">
                         <input type="number" id="mwUnit" placeholder="e.g. 43" min="0" step="any" inputmode="decimal" autocomplete="off">
                         <span class="input-unit">g/mol</span>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="nPerUnit">Amines per unit <span class="tip" tabindex="0" data-tip="Number of protonatable nitrogens per repeat unit (e.g. PEI: 1)." aria-label="Help: N per unit">?</span></label>
+                    <label for="nPerUnit">Amines per unit</label>
                     <input type="number" id="nPerUnit" placeholder="e.g. 1" min="0" step="any" inputmode="decimal" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <button type="button" class="toggle-link" id="advancedToggle" aria-expanded="false" aria-controls="advancedCard">+ Advanced corrections (pH, salt, moisture)</button>
+        <div id="advancedCard" class="hidden" style="margin-top:10px; background:var(--input-bg); padding:12px; border-radius:8px; border:1px solid var(--border)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label><input type="checkbox" id="enableEffective" style="width:auto"> Correct for effective charge at pH</label>
+                    <div class="hint-box" style="margin-top:6px">Shows <b>effective N/P</b> alongside theoretical. PEI ~20% at pH7.4, chitosan uses pKa.</div>
+                </div>
+                <div class="form-group">
+                    <label for="phValue">pH</label>
+                    <input type="number" id="phValue" value="7.4" min="0" max="14" step="0.1" inputmode="decimal" autocomplete="off">
+                </div>
+            </div>
+            <div class="form-grid" style="margin-top:10px">
+                <div class="form-group">
+                    <label for="peiProtonation">PEI/custom protonated fraction <span class="tip" tabindex="0" data-tip="Fraction of amines protonated at given pH. 0.2 = 20%." aria-label="Help: PEI">?</span></label>
+                    <div class="input-with-unit">
+                        <input type="number" id="peiProtonation" value="20" min="0" max="100" step="1" inputmode="numeric">
+                        <span class="input-unit">% prot.</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="chitosanPka">Chitosan pKa <span class="tip" tabindex="0" data-tip="Effective fraction = 1/(1+10^(pH−pKa)). Default 6.5." aria-label="Help: pKa">?</span></label>
+                    <input type="number" id="chitosanPka" value="6.5" min="0" max="14" step="0.1" inputmode="decimal">
+                </div>
+            </div>
+            <div class="form-grid" style="margin-top:10px">
+                <div class="form-group">
+                    <label for="hclFactor">HCl salt factor <span class="tip" tabindex="0" data-tip="1.0 = free base, ~1.36 = HCl salt (MWcorr = MW×1.36). Corrects mass for counterion." aria-label="Help: HCl">?</span></label>
+                    <input type="number" id="hclFactor" value="1.0" min="0.5" max="3" step="0.01" inputmode="decimal">
+                </div>
+                <div class="form-group">
+                    <label for="moisturePct">Moisture/impurity</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="moisturePct" value="0" min="0" max="50" step="0.5" inputmode="decimal">
+                        <span class="input-unit">%</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -153,7 +272,7 @@
             <div class="step" aria-hidden="true">3</div>
             <div>
                 <h2 id="targetHeader">Target</h2>
-                <div class="subtitle" id="targetSubtitle">How much polymer you added &rarr; check the ratio</div>
+                <div class="subtitle" id="targetSubtitle">How much polymer you added → check the ratio</div>
             </div>
         </div>
 
@@ -169,7 +288,7 @@
 
         <div id="inputForVol" class="hidden">
             <div class="form-group">
-                <label for="targetNP">Target N/P ratio</label>
+                <label for="targetNP">Target N/P ratio (single)</label>
                 <div class="input-with-unit">
                     <input type="number" id="targetNP" placeholder="e.g. 30" min="0" step="any" inputmode="decimal" autocomplete="off">
                     <span class="input-unit">N/P</span>
@@ -182,6 +301,64 @@
                     <button type="button" class="preset-btn" data-target="targetNP" data-value="50">50</button>
                 </div>
             </div>
+
+            <!-- Batch screening -->
+            <div id="batchPanel" style="margin-top:16px; background:var(--primary-light); border:1px dashed var(--primary); border-radius:10px; padding:12px">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px">
+                    <label style="margin:0; color:var(--primary); font-size:0.82rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em">Batch screening</label>
+                    <span class="tip" tabindex="0" data-tip="Screen multiple N/P with one DNA+polymer prep. Generates pipetting table + master mix with overage." aria-label="Help: batch">?</span>
+                    <label style="margin-left:auto; font-size:0.78rem; font-weight:600"><input type="checkbox" id="enableBatch" checked style="width:auto"> Enable</label>
+                </div>
+
+                <div id="batchControls">
+                    <div style="margin-bottom:10px">
+                        <div style="font-size:0.76rem; font-weight:700; color:var(--gray-600); margin-bottom:4px">N/P values to screen (click to toggle)</div>
+                        <div id="batchChips" class="presets"></div>
+                        <div style="display:flex; gap:6px; margin-top:8px; align-items:center">
+                            <input type="number" id="customBatchNP" placeholder="Add N/P" min="0" step="any" inputmode="decimal" style="max-width:140px">
+                            <button type="button" class="btn btn-small btn-primary" id="addBatchBtn">Add</button>
+                            <button type="button" class="toolbar-btn" id="resetBatchBtn" style="padding:6px 10px; font-size:0.78rem">Reset 5,10,20,30,50</button>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="replicates">Replicates per N/P</label>
+                            <input type="number" id="replicates" value="3" min="1" step="1" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="finalVol">Final complex vol per tube <span class="tip" tabindex="0" data-tip="Total volume after DNA+polymer+buffer. E.g. 50µL per well." aria-label="Help: final vol">?</span></label>
+                            <div class="input-with-unit">
+                                <input type="number" id="finalVol" value="50" min="1" step="1" inputmode="numeric" autocomplete="off">
+                                <span class="input-unit">µL</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="overage">Overage <span class="tip" tabindex="0" data-tip="Extra for pipetting loss. 10% typical." aria-label="Help: overage">?</span></label>
+                            <div class="input-with-unit">
+                                <input type="number" id="overage" value="10" min="0" max="50" step="1" inputmode="numeric">
+                                <span class="input-unit">%</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="roundPref">Pipette rounding</label>
+                            <select id="roundPref" aria-label="Rounding">
+                                <option value="none">Exact (decimal)</option>
+                                <option value="1">Round to 1 µL</option>
+                                <option value="5">Round to 5 µL</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:10px">
+                        <label for="unitPref">Volume display</label>
+                        <select id="unitPref" aria-label="Unit pref">
+                            <option value="auto">Auto (µL / mL)</option>
+                            <option value="uL">Always µL</option>
+                            <option value="mL">Always mL</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="btn-row">
@@ -189,47 +366,158 @@
             <button type="button" class="btn btn-reset" id="resetBtn">↺ Reset</button>
         </div>
 
-        <!-- Results -->
+        <!-- Results single -->
         <div id="resultBox" class="hidden" aria-live="polite" aria-atomic="true">
             <div class="results-card">
                 <div class="result-grid">
                     <div class="result-item"><div class="result-label">Moles phosphate (P)</div><div class="result-value" id="resP">—</div></div>
                     <div class="result-item"><div class="result-label">Moles amine (N)</div><div class="result-value" id="resN">—</div></div>
+                    <div class="result-item"><div class="result-label">Charge ratio</div><div class="result-value" id="resRatioDetail">—</div></div>
+                    <div class="result-item"><div class="result-label">w/w (µg polymer / µg DNA)</div><div class="result-value" id="resWW">—</div></div>
                 </div>
-
                 <div id="resRatioBlock" class="hidden">
                     <div class="res-big">
-                        <span>Result Ratio: <span id="valRatio">—</span></span>
+                        <span>Result Ratio: <span id="valRatio">—</span> <span style="font-weight:600; font-size:0.85em" id="valEffectiveRatio"></span></span>
                         <span class="res-big-meta">N / P</span>
                     </div>
                 </div>
-
                 <div id="resVolBlock" class="hidden">
                     <div class="res-big">
-                        <span><span id="lblResultReq">Pipette</span>: <span id="valResultReq">—</span> <span id="unitResultReq">µL</span></span>
+                        <span><span id="lblResultReq">Pipette</span>: <span id="valResultReq">—</span> <span id="unitResultReq">µL</span> <span style="font-weight:600; font-size:0.75em; color:var(--text-muted)" id="valEffectiveHelper"></span></span>
                         <button type="button" class="copy-icon" id="copyBtn" aria-label="Copy result">Copy</button>
                     </div>
                     <div class="res-helper" id="resHelperText"></div>
+                </div>
+                <div id="warnBox" class="hidden" style="margin-top:10px" role="alert">
+                    <div class="result-item error-item full-width">
+                        <div class="result-label">⚠️ Warning</div>
+                        <div class="result-value" id="warnText" style="font-size:0.82rem; color:var(--danger)">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch results -->
+        <div id="batchResultBox" class="hidden" aria-live="polite" aria-atomic="true">
+            <div class="results-card" style="border-color:var(--primary); background: linear-gradient(135deg, var(--card-bg) 0%, var(--primary-light) 100%)">
+                <div class="card-header" style="border-bottom-color: var(--gray-200); margin-bottom:10px; padding-bottom:8px">
+                    <div class="step" style="background:var(--primary)">B</div>
+                    <div>
+                        <h2>Batch Pipetting Table</h2>
+                        <div class="subtitle"><span id="batchSummary">—</span></div>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="batch-table" id="batchTable" aria-label="Batch pipetting table">
+                        <thead>
+                            <tr>
+                                <th>N/P</th>
+                                <th>Polymer mass (µg)</th>
+                                <th>Polymer vol <span id="batchVolUnit">µL</span></th>
+                                <th>DNA vol (µL)</th>
+                                <th>Buffer to final (µL)</th>
+                                <th>Final DNA (µg/µL)</th>
+                                <th>w/w</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchTbody"></tbody>
+                    </table>
+                </div>
+                <div id="masterMixBox" class="master-mix-card"></div>
+                <div id="batchWarnBox" class="hidden" style="margin-top:10px" role="alert">
+                    <div class="result-item error-item full-width"><div class="result-label">⚠️ Batch warnings</div><div class="result-value" id="batchWarnText" style="font-size:0.82rem; color:var(--danger)">—</div></div>
+                </div>
+                <div class="btn-row" style="margin-bottom:0">
+                    <button type="button" class="btn btn-small btn-primary" id="copyBatchBtn">Copy table (TSV)</button>
+                    <button type="button" class="btn btn-small btn-reset" id="exportCsvBtn">Export CSV</button>
                 </div>
             </div>
         </div>
 
         <button type="button" class="toggle-link" id="logicToggle" aria-expanded="false" aria-controls="logicCard">Show calculation steps</button>
-
         <div id="logicCard" class="hidden" aria-live="polite">
             <div class="step-box" id="logicStep1"></div>
             <div class="step-box" id="logicStep2"></div>
             <div class="step-box" id="logicStep3"></div>
+            <div class="step-box" id="logicStep4" style="display:none"></div>
         </div>
 
     </div>
 
+    <!-- Report -->
+    <div id="reportBox" class="hidden">
+        <div class="card report-meta-card">
+            <div class="card-header">
+                <div class="step" aria-hidden="true" style="background:var(--accent-purple)">R</div>
+                <div>
+                    <h2>Report Information</h2>
+                    <div class="subtitle">Fill details for print-ready record</div>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group"><label for="metaTitle">Experiment title</label><input type="text" id="metaTitle" placeholder="e.g. Chitosan/siRNA screen 5–50" autocomplete="off"></div>
+                <div class="form-group"><label for="metaExpId">Experiment ID</label><input type="text" id="metaExpId" placeholder="e.g. EXP-2026-042" autocomplete="off"></div>
+                <div class="form-group"><label for="metaOperator">Operator</label><input type="text" id="metaOperator" placeholder="Your name" autocomplete="name"></div>
+                <div class="form-group"><label for="metaDate">Date</label><input type="date" id="metaDate"></div>
+                <div class="form-group"><label for="metaNaId">Nucleic acid ID / lot</label><input type="text" id="metaNaId" placeholder="e.g. pDNA GFP lot A, siLuc 21bp" autocomplete="off"></div>
+                <div class="form-group"><label for="metaPolymerLot">Polymer lot / source</label><input type="text" id="metaPolymerLot" placeholder="e.g. PEI 25k lot B, chitosan 84% DD" autocomplete="off"></div>
+                <div class="form-group"><label for="metaBuffer">Buffer / pH</label><input type="text" id="metaBuffer" placeholder="e.g. Acetate pH5.5, HEPES 7.4" autocomplete="off"></div>
+                <div class="form-group"><label for="metaNotes">Notes</label><input type="text" id="metaNotes" placeholder="e.g. N/P sweep, 3 reps, 50µL complex" autocomplete="off"></div>
+                <div class="form-group full-width"><label for="metaNotesLong">Additional notes</label><textarea id="metaNotesLong" rows="2" placeholder="Methods, observations..."></textarea></div>
+            </div>
+        </div>
+        <div class="btn-row" style="margin-top:0">
+            <button type="button" class="btn btn-accent" id="printBtn">🖨️ Print Report</button>
+        </div>
+    </div>
+
     <footer>
-        N/P Ratio Calculator &bull; P = mass<sub>DNA</sub>/330 &bull; N = (mass<sub>poly</sub>/MW) × N<sub>per unit</sub> &bull; N/P = N/P
-        <span style="display:block; margin-top:4px; opacity:0.7">No data leaves your browser. Autosaved to localStorage.</span>
+        N/P Ratio Calculator · P = mass / MW<sub>P</sub> (DNA 330, RNA 340) · N = (mass / MW) × N<sub>per unit</sub> · N/P = N/P · w/w = µg polymer / µg DNA
+        <span style="display:block; margin-top:4px; opacity:0.7">No data leaves your browser. Autosaved locally. Shareable URL encodes inputs.</span>
     </footer>
 
 </div>
+</div>
+
+<div id="printReport" aria-hidden="true">
+    <div class="report" id="reportContent">
+        <div class="report-header">
+            <h1>N/P SCREENING REPORT</h1>
+            <div class="report-header-meta" id="repHeaderMeta"></div>
+        </div>
+        <div class="report-grid-2">
+            <div class="report-section">
+                <h3>Nucleic Acid</h3>
+                <table class="report-table" id="repNaTable"></table>
+            </div>
+            <div class="report-section">
+                <h3>Polymer</h3>
+                <table class="report-table" id="repPolyTable"></table>
+            </div>
+        </div>
+        <div class="report-section">
+            <h3>Pipetting Table</h3>
+            <table class="report-table" id="repBatchTable"></table>
+        </div>
+        <div class="report-section" id="repMasterSection">
+            <h3>Master Mix (with overage)</h3>
+            <table class="report-table" id="repMasterTable"></table>
+        </div>
+        <div class="report-section" id="repStepsSection">
+            <h3>Calculation</h3>
+            <div id="repStepsBox" style="font-size:8.5pt; line-height:1.4; color:#2d3748"></div>
+        </div>
+        <div class="report-section" id="repNotesSection">
+            <h3>Notes</h3>
+            <div class="report-notes-box" id="repNotesBox"></div>
+        </div>
+        <div class="report-signature-grid">
+            <div><div class="report-sig-block"></div><div class="report-sig-label">Performed by / Date</div></div>
+            <div><div class="report-sig-block"></div><div class="report-sig-label">Reviewed by / Date</div></div>
+        </div>
+        <div class="report-footer">Generated by N/P Ratio Calculator · <span id="repTimestamp"></span> · <span id="repUrl"></span></div>
+    </div>
 </div>
 
 <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
